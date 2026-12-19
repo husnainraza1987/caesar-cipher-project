@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Caesar Cipher — InfoSec Project</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, sans-serif; }
+body { background: linear-gradient(135deg, #1e3c72, #2a5298); min-height: 100vh; color: #222; }
+nav { background: #0f2557; padding: 12px 20px; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; position: sticky; top: 0; z-index: 100; }
+nav button { background: transparent; color: #cfe0ff; border: 2px solid transparent; padding: 8px 16px; border-radius: 8px; font-size: 0.92rem; font-weight: 600; cursor: pointer; }
+nav button:hover { background: rgba(255,255,255,0.1); color: #fff; }
+nav button.active { background: #2a5298; color: #fff; border-color: #5b8def; }
+.container { max-width: 900px; margin: 0 auto; padding: 24px; }
+header { text-align: center; color: #fff; margin-bottom: 20px; }
+header h1 { font-size: 2rem; margin-bottom: 4px; }
+.subtitle { opacity: 0.85; font-size: 0.9rem; }
+.tab { display: none; }
+.tab.active { display: block; }
+.card { background: #fff; border-radius: 12px; padding: 22px; margin-bottom: 18px; box-shadow: 0 8px 24px rgba(0,0,0,0.15); }
+.card h2 { font-size: 1.25rem; color: #1e3c72; margin-bottom: 12px; }
+.card h3 { font-size: 1.05rem; color: #2a5298; margin: 16px 0 8px; }
+.card p, .card li { line-height: 1.65; color: #333; font-size: 0.95rem; }
+.card ul { padding-left: 22px; margin-top: 6px; }
+.card li { margin-bottom: 6px; }
+label { display: block; font-weight: 600; margin-bottom: 8px; color: #333; }
+textarea { width: 100%; padding: 12px; border: 2px solid #ddd; border-radius: 8px; font-size: 1rem; resize: vertical; font-family: 'Courier New', monospace; }
+textarea:focus { outline: none; border-color: #2a5298; }
+.key-row { display: flex; align-items: center; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+.key-row label { margin: 0; }
+#key { width: 80px; padding: 10px; border: 2px solid #ddd; border-radius: 8px; font-size: 1rem; text-align: center; }
+.btn { padding: 10px 18px; border: none; border-radius: 8px; font-size: 0.95rem; font-weight: 600; cursor: pointer; }
+.btn.primary { background: #2a5298; color: #fff; }
+.btn.secondary { background: #6c757d; color: #fff; }
+.btn.danger { background: #dc3545; color: #fff; }
+.btn.warning { background: #f0ad4e; color: #fff; }
+.btn.small { padding: 6px 14px; font-size: 0.85rem; background: #e9ecef; color: #333; }
+.btn-row { display: flex; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
+.hint { font-size: 0.9rem; color: #666; margin-bottom: 12px; }
+.formula { background: #eef4ff; border-left: 4px solid #2a5298; padding: 10px 14px; border-radius: 6px; font-family: 'Courier New', monospace; margin: 10px 0; }
+.example-box { background: #f8f9fa; border-left: 4px solid #28a745; padding: 12px 16px; border-radius: 6px; font-family: 'Courier New', monospace; font-size: 0.92rem; margin: 12px 0; white-space: pre-wrap; }
+.attack-box { background: #fff5f5; border-left: 4px solid #dc3545; padding: 12px 16px; border-radius: 6px; margin: 12px 0; }
+.counter-box { background: #f0fff4; border-left: 4px solid #28a745; padding: 12px 16px; border-radius: 6px; margin: 12px 0; }
+.brute-grid { display: grid; gap: 6px; margin-top: 14px; max-height: 300px; overflow-y: auto; }
+.brute-item { background: #f8f9fa; padding: 8px 12px; border-radius: 6px; font-family: 'Courier New', monospace; font-size: 0.9rem; border-left: 4px solid #2a5298; }
+.brute-item.best { background: #d4edda; border-left-color: #28a745; font-weight: 700; }
+#freqResults { margin-top: 14px; font-family: 'Courier New', monospace; font-size: 0.92rem; background: #f8f9fa; padding: 14px; border-radius: 8px; line-height: 1.7; }
+#status { margin-top: 10px; padding: 8px 14px; border-radius: 6px; font-size: 0.9rem; display: none; }
+#status.ok { background: #d4edda; color: #155724; display: block; }
+#status.err { background: #f8d7da; color: #721c24; display: block; }
+footer { text-align: center; color: #fff; opacity: 0.8; font-size: 0.85rem; padding: 20px; }
+</style>
+</head>
+<body>
+    <nav id="nav">
+  <button class="active" data-tab="cipher">🔐 Cipher Tool</button>
+  <button data-tab="how">⚙️ How It Works</button>
+  <button data-tab="limits">⚠️ Limitations</button>
+  <button data-tab="attacks">⚔️ Attacks</button>
+  <button data-tab="counter">🛡️ Countermeasures</button>
+  <button data-tab="apps">🌍 Applications</button>
+</nav>
+
+<div class="container">
+  <header>
+    <h1>Caesar Cipher (Shift Cipher)</h1>
+    <p class="subtitle">InfoSec Project — Monoalphabetic Substitution · Key 1–25</p>
+  </header>
+
+  <section class="tab active" id="cipher">
+    <div class="card">
+      <h2>Enter Text</h2>
+      <textarea id="plaintext" rows="4" placeholder="Type your message here..."></textarea>
+      <div class="key-row">
+        <label for="key">Shift Key (1–25):</label>
+        <input type="number" id="key" min="1" max="25" value="3">
+        <button id="encryptBtn" class="btn primary">Encrypt →</button>
+        <button id="decryptBtn" class="btn secondary">← Decrypt</button>
+      </div>
+      <div id="status"></div>
+    </div>
+    <div class="card">
+      <label for="output">Result</label>
+      <textarea id="output" rows="4" readonly placeholder="Encrypted / decrypted text appears here..."></textarea>
+      <div class="btn-row">
+        <button id="copyBtn" class="btn small">📋 Copy</button>
+        <button id="clearBtn" class="btn small">🗑️ Clear</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>⚔️ Brute Force Attack Demo</h2>
+      <p class="hint">Enter ciphertext above, click to see all 25 possible decryptions.</p>
+      <button id="bruteBtn" class="btn danger">Run Brute Force</button>
+      <div id="bruteResults" class="brute-grid"></div>
+    </div>
+    <div class="card">
+      <h2>📊 Frequency Analysis Demo</h2>
+      <p class="hint">Paste ciphertext and let the tool guess the key using English letter frequencies.</p>
+      <button id="freqBtn" class="btn warning">Analyze Frequency</button>
+      <div id="freqResults"></div>
+    </div>
+  </section>
+
+  <section class="tab" id="how">
+    <div class="card">
+      <h2>How the Caesar Cipher Works</h2>
+      <p>The Caesar cipher is a <strong>monoalphabetic substitution cipher</strong>. Each letter of the plaintext is shifted forward by a fixed number of positions (the key) in the alphabet. With key = 3: A→D, B→E, …, Z→C.</p>
+      <h3>Encryption Formula</h3>
+      <div class="formula">E(x) = (x + k) mod 26</div>
+      <p>Where x = letter index (A=0, B=1, …, Z=25) and k = key (1–25).</p>
+      <h3>Decryption Formula</h3>
+      <div class="formula">D(x) = (x − k) mod 26</div>
+      <h3>Example (Key = 3)</h3>
+      <div class="example-box">Plaintext :  L U C K Y   D O G
+Indices   : 11 20 2 10 24  3 14 6
++3 mod 26 : 14 23 5 13  1  6 17 9
+Ciphertext:  O X F N  B   G R J  →  "OXFNB GRJ"</div>
+      <h3>Key Space</h3>
+      <p>Only <strong>25 meaningful keys</strong> (1–25). Key 0 = no encryption. That tiny key space is why brute force is trivial.</p>
+    </div>
+  </section>
+
+  <section class="tab" id="limits">
+    <div class="card">
+      <h2>Limitations & Drawbacks</h2>
+      <ul>
+        <li><strong>Tiny key space (25 keys):</strong> A modern computer tries every key in microseconds.</li>
+        <li><strong>Preserves letter frequencies:</strong> Most common ciphertext letter is almost certainly the encryption of 'E'.</li>
+        <li><strong>Deterministic substitution:</strong> Every 'A' becomes the same letter in ciphertext.</li>
+        <li><strong>No diffusion:</strong> Changing one plaintext letter changes only one ciphertext letter.</li>
+        <li><strong>Known-plaintext attack kills it instantly:</strong> One known pair reveals the key.</li>
+        <li><strong>Not semantically secure:</strong> Ciphertext leaks word lengths and repetition patterns.</li>
+        <li><strong>No authentication:</strong> No way to detect tampering.</li>
+      </ul>
+    </div>
+  </section>
+  <section class="tab" id="attacks">
+    <div class="card">
+      <h2>Attacks on the Caesar Cipher</h2>
+      <div class="attack-box">
+        <h3>1. Brute Force Attack</h3>
+        <p><strong>How it works:</strong> Try all 25 possible keys, decrypt the ciphertext with each, and check which result looks like readable language.</p>
+        <p><strong>Effectiveness:</strong> 100% success. Takes milliseconds.</p>
+      </div>
+      <div class="attack-box">
+        <h3>2. Frequency Analysis</h3>
+        <p><strong>How it works:</strong> Count how often each letter appears. In English, 'E' is most common (~12.7%). If ciphertext's most common letter is 'H', key = H(7) − E(4) = 3.</p>
+        <p><strong>Effectiveness:</strong> Very effective on messages of moderate length.</p>
+      </div>
+      <div class="attack-box">
+        <h3>3. Known-Plaintext Attack</h3>
+        <p><strong>How it works:</strong> If attacker knows any plaintext–ciphertext pair, the key is the difference. Example: 'A' encrypts to 'D' → key = 3.</p>
+        <p><strong>Effectiveness:</strong> Instant. One known pair breaks the cipher completely.</p>
+      </div>
+      <div class="attack-box">
+        <h3>4. Ciphertext-Only Attack (Statistical)</h3>
+        <p><strong>How it works:</strong> Uses statistical properties of the language — index of coincidence, repeated word patterns, word-length analysis.</p>
+        <p><strong>Effectiveness:</strong> Breaks any Caesar ciphertext of reasonable length.</p>
+      </div>
+      <div class="attack-box">
+        <h3>5. Dictionary / Word-List Attack</h3>
+        <p><strong>How it works:</strong> Decrypt with all 25 keys and match results against an English dictionary. The key with the most dictionary words wins.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="tab" id="counter">
+    <div class="card">
+      <h2>Countermeasures</h2>
+      <div class="counter-box">
+        <h3>Against Brute Force</h3>
+        <ul>
+          <li><strong>Increase key space:</strong> Use a shift from a much larger space, not 1–25.</li>
+          <li><strong>Use modern ciphers:</strong> AES has 2^128 keys — brute force is physically impossible.</li>
+        </ul>
+      </div>
+      <div class="counter-box">
+        <h3>Against Frequency Analysis</h3>
+        <ul>
+          <li><strong>Polyalphabetic substitution:</strong> Vigenère cipher uses multiple shift alphabets.</li>
+          <li><strong>One-time pad:</strong> Truly random key used once gives perfect secrecy.</li>
+          <li><strong>Modern block ciphers:</strong> AES mixes bits so ciphertext looks random.</li>
+        </ul>
+      </div>
+      <div class="counter-box">
+        <h3>Against Known-Plaintext Attacks</h3>
+        <ul>
+          <li><strong>Non-deterministic encryption:</strong> Random IV makes same plaintext encrypt differently each time.</li>
+          <li><strong>Modern ciphers:</strong> AES with proper IV/nonce makes known plaintext useless.</li>
+        </ul>
+      </div>
+      <div class="counter-box">
+        <h3>Overall Recommendation</h3>
+        <p><strong>Do not use the Caesar cipher for real security.</strong> Use AES, RSA/ECC, or TLS/HTTPS instead. Keep Caesar only for education, CTF, or obfuscation of non-sensitive data.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="tab" id="apps">
+    <div class="card">
+      <h2>Real-Life Applications</h2>
+      <h3>🏛️ Historical</h3>
+      <ul>
+        <li><strong>Julius Caesar</strong> used a shift of 3 for military correspondence.</li>
+      </ul>
+      <h3>💬 ROT13 on Forums & Usenet</h3>
+      <p>ROT13 (shift 13) is a Caesar variant used to hide spoilers and puzzle answers on Usenet and early internet forums. Because 13 is half of 26, encryption = decryption. Not security — just obfuscation.</p>
+      <h3>🕵️ Criminal & Forensic Contexts</h3>
+      <p>The FBI's forensic cryptanalysis unit has documented criminals using simple substitution ciphers (including Caesar-like shifts) to conceal illegal records. Law enforcement breaks them using frequency analysis.</p>
+      <h3>🎓 Education & CTF Competitions</h3>
+      <ul>
+        <li>Introduced in every cryptography course as the first cipher.</li>
+        <li>Appears as a warm-up challenge in Capture-The-Flag competitions.</li>
+      </ul>
+      <h3>🔒 Obfuscation of Non-Sensitive Data</h3>
+      <p>Some systems use Caesar-like shifts to prevent casual reading of configuration values. Acceptable only when the threat model excludes motivated attackers.</p>
+    </div>
+  </section>
+
+  <footer><p>InfoSec Project — Caesar Cipher (Shift Variant) | Educational Use Only</p></footer>
+</div>
+<script>
+var navBtns = document.querySelectorAll('#nav button');
+var tabs = document.querySelectorAll('.tab');
+for (var i = 0; i < navBtns.length; i++) {
+  navBtns[i].addEventListener('click', function() {
+    for (var j = 0; j < navBtns.length; j++) navBtns[j].classList.remove('active');
+    for (var j = 0; j < tabs.length; j++) tabs[j].classList.remove('active');
+    this.classList.add('active');
+    var target = document.getElementById(this.getAttribute('data-tab'));
+    if (target) target.classList.add('active');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+}
+
+function caesarEncrypt(text, key) {
+  var result = '';
+  for (var i = 0; i < text.length; i++) {
+    var ch = text[i];
+    var code = ch.charCodeAt(0);
+    if (code >= 65 && code <= 90) {
+      result += String.fromCharCode(((code - 65 + key) % 26) + 65);
+    } else if (code >= 97 && code <= 122) {
+      result += String.fromCharCode(((code - 97 + key) % 26) + 97);
+    } else {
+      result += ch;
+    }
+  }
+  return result;
+}
+
+function caesarDecrypt(text, key) {
+  return caesarEncrypt(text, (26 - (key % 26)) % 26);
+}
+
+var plaintextEl = document.getElementById('plaintext');
+var outputEl    = document.getElementById('output');
+var keyEl       = document.getElementById('key');
+var encryptBtn  = document.getElementById('encryptBtn');
+var decryptBtn  = document.getElementById('decryptBtn');
+var copyBtn     = document.getElementById('copyBtn');
+var clearBtn    = document.getElementById('clearBtn');
+var bruteBtn    = document.getElementById('bruteBtn');
+var bruteResEl  = document.getElementById('bruteResults');
+var freqBtn     = document.getElementById('freqBtn');
+var freqResEl   = document.getElementById('freqResults');
+var statusEl    = document.getElementById('status');
+
+function showStatus(msg, ok) {
+  statusEl.textContent = msg;
+  statusEl.className = ok ? 'ok' : 'err';
+  statusEl.style.display = 'block';
+}
+
+function getKey() {
+  var k = parseInt(keyEl.value, 10);
+  if (isNaN(k)) k = 3;
+  k = ((k % 26) + 26) % 26;
+  if (k === 0) k = 1;
+  keyEl.value = k;
+  return k;
+}
+
+encryptBtn.addEventListener('click', function() {
+  var text = plaintextEl.value;
+  if (!text.trim()) { showStatus('⚠️ Please enter some text first.', false); outputEl.value = ''; return; }
+  var k = getKey();
+  outputEl.value = caesarEncrypt(text, k);
+  showStatus('✅ Encrypted with key ' + k, true);
+});
+
+decryptBtn.addEventListener('click', function() {
+  var text = plaintextEl.value;
+  if (!text.trim()) { showStatus('⚠️ Please enter some text first.', false); outputEl.value = ''; return; }
+  var k = getKey();
+  outputEl.value = caesarDecrypt(text, k);
+  showStatus('✅ Decrypted with key ' + k, true);
+});
+
+copyBtn.addEventListener('click', function() {
+  if (!outputEl.value) return;
+  if (navigator.clipboard) {
+    navigator.clipboard.writeText(outputEl.value).then(function() {
+      copyBtn.textContent = '✅ Copied!';
+      setTimeout(function() { copyBtn.textContent = '📋 Copy'; }, 1500);
+    });
+  } else {
+    outputEl.select();
+    document.execCommand('copy');
+  }
+});
+
+clearBtn.addEventListener('click', function() {
+  plaintextEl.value = '';
+  outputEl.value = '';
+  bruteResEl.innerHTML = '';
+  freqResEl.innerHTML = '';
+  statusEl.style.display = 'none';
+  plaintextEl.focus();
+});
+
+var ENGLISH_FREQ = { e:12.7,t:9.1,a:8.2,o:7.5,i:7.0,n:6.7,s:6.3,h:6.1,r:6.0,d:4.3,l:4.0,c:2.8,u:2.8,m:2.4,w:2.4,f:2.2,g:2.0,y:2.0,p:1.9,b:1.5,v:1.0,k:0.8,j:0.15,x:0.15,q:0.10,z:0.07 };
+
+function englishScore(text) {
+  var lower = text.toLowerCase();
+  var score = 0;
+  for (var i = 0; i < lower.length; i++) score += ENGLISH_FREQ[lower[i]] || 0;
+  var bigrams = ['th','he','in','er','an','re','on','at','en','nd'];
+  for (var b = 0; b < bigrams.length; b++) score += (lower.split(bigrams[b]).length - 1) * 2;
+  return score;
+}
+
+bruteBtn.addEventListener('click', function() {
+  var cipher = plaintextEl.value.trim();
+  if (!cipher) { bruteResEl.innerHTML = '<p class="hint">⚠️ Enter ciphertext first.</p>'; return; }
+  bruteResEl.innerHTML = '';
+  var bestKey = -1, bestScore = -Infinity, results = [];
+  for (var k = 1; k <= 25; k++) {
+    var dec = caesarDecrypt(cipher, k);
+    var sc = englishScore(dec);
+    results.push({ k: k, text: dec, score: sc });
+    if (sc > bestScore) { bestScore = sc; bestKey = k; }
+  }
+  for (var i = 0; i < results.length; i++) {
+    var div = document.createElement('div');
+    div.className = 'brute-item' + (results[i].k === bestKey ? ' best' : '');
+    var pad = results[i].k < 10 ? ' ' : '';
+    div.textContent = 'Key ' + pad + results[i].k + ' → ' + results[i].text;
+    bruteResEl.appendChild(div);
+  }
+  var note = document.createElement('p');
+  note.className = 'hint'; note.style.marginTop = '10px';
+  note.innerHTML = '✅ <strong>Best guess: Key ' + bestKey + '</strong>';
+  bruteResEl.appendChild(note);
+});
+
+freqBtn.addEventListener('click', function() {
+  var cipher = plaintextEl.value.trim();
+  if (!cipher) { freqResEl.innerHTML = '⚠️ Enter ciphertext first.'; return; }
+  var counts = {}, total = 0, lower = cipher.toLowerCase();
+  for (var i = 0; i < lower.length; i++) {
+    var ch = lower[i];
+    if (ch >= 'a' && ch <= 'z') { counts[ch] = (counts[ch] || 0) + 1; total++; }
+  }
+  if (total === 0) { freqResEl.innerHTML = '⚠️ No letters found.'; return; }
+  var entries = [];
+  for (var k in counts) entries.push([k, counts[k]]);
+  entries.sort(function(a, b) { return b[1] - a[1]; });
+  var mostCommon = entries[0][0];
+  var assumedKey = (mostCommon.charCodeAt(0) - 'e'.charCodeAt(0) + 26) % 26;
+  var bestKey = 1, bestScore = -Infinity;
+  for (var kk = 1; kk <= 25; kk++) {
+    var s = englishScore(caesarDecrypt(cipher, kk));
+    if (s > bestScore) { bestScore = s; bestKey = kk; }
+  }
+  var topFreqs = entries.slice(0, 5).map(function(e) {
+    return e[0] + ' (' + ((e[1] / total) * 100).toFixed(1) + '%)';
+  }).join(', ');
+  freqResEl.innerHTML =
+    '<strong>Top 5 letters:</strong> ' + topFreqs + '<br>' +
+    '<strong>Most frequent:</strong> ' + mostCommon + ' — assumed E<br>' +
+    '<strong>Estimated key (from E):</strong> ' + assumedKey + '<br>' +
+    '<strong>Best key (English-scoring):</strong> ' + bestKey + '<br>' +
+    '<strong>Decrypted:</strong> ' + caesarDecrypt(cipher, bestKey);
+});
+</script>
+</body>
+</html>
